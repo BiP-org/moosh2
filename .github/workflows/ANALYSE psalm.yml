@@ -8,6 +8,15 @@ name: Psalm
 on:
   push:
     branches: [ "2.x" ]
+  workflow_dispatch:
+    inputs:
+      moodle_version:
+        description: "Moodle git tag (e.g. v5.1.0), branch (e.g. MOODLE_501_STABLE or main), or commit SHA"
+        required: false
+        type: string
+
+env:
+  MOODLE_VERSION: ${{ inputs.moodle_version || vars.MOODLE_VERSION || 'v5.1.0' }}
 
 jobs:
   psalm:
@@ -30,10 +39,40 @@ jobs:
           coverage: none
 
       - name: Install dependencies
-        run: composer install --no-progress --prefer-dist
+        run: composer install --no-progress --no-interaction
 
       - name: Install Psalm
         run: composer require --dev vimeo/psalm --no-progress --no-interaction
+
+      - name: Cache Moodle source archive
+        id: cache-moodle-archive
+        uses: actions/cache@v5
+        with:
+          path: /tmp/moodle-${{ env.MOODLE_VERSION }}.tar.gz
+          key: moodle-src-${{ runner.os }}-${{ env.MOODLE_VERSION }}
+
+      - name: Download and extract Moodle source from GitHub
+        env:
+          MOODLE_REF: ${{ env.MOODLE_VERSION }}
+        run: |
+          set -euo pipefail
+
+          ARCHIVE_PATH="/tmp/moodle-${MOODLE_REF}.tar.gz"
+          TARGET_DIR="${{ github.workspace }}/.moodle-src"
+
+          if [ ! -s "$ARCHIVE_PATH" ]; then
+            if curl -fsSL "https://github.com/moodle/moodle/archive/refs/tags/${MOODLE_REF}.tar.gz" -o "$ARCHIVE_PATH"; then
+              :
+            elif curl -fsSL "https://github.com/moodle/moodle/archive/refs/heads/${MOODLE_REF}.tar.gz" -o "$ARCHIVE_PATH"; then
+              :
+            else
+              curl -fsSL "https://github.com/moodle/moodle/archive/${MOODLE_REF}.tar.gz" -o "$ARCHIVE_PATH"
+            fi
+          fi
+
+          rm -rf "$TARGET_DIR"
+          mkdir -p "$TARGET_DIR"
+          tar -xzf "$ARCHIVE_PATH" -C "$TARGET_DIR" --strip-components=1
 
       - name: Run Psalm security/taint analysis
         run: vendor/bin/psalm --taint-analysis --no-cache --output-format=github --report=results.sarif
