@@ -1,0 +1,31 @@
+# Default all text files to Unix LF line endings
+* text=auto eol=lf
+
+# Explicitly enforce LF on shell scripts and common text/config files
+*.sh text eol=lf
+*.bash text eol=lf
+*.py text eol=lf
+*.php text eol=lf
+*.js text eol=lf
+*.ts text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.sql text eol=lf
+
+# Keep binary files untouched
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
+*.zip binary
+*.tar binary
+*.gz binary
+*.pdf binary
